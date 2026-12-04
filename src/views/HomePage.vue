@@ -4,8 +4,8 @@
       <ion-toolbar>
         <ion-title>
           <div class="header-brand">
-            <span class="brand-logo">M</span>
-            <span class="brand-name">Mergex <span class="brand-accent">LeadGen</span></span>
+            <span class="brand-logo">L</span>
+            <span class="brand-name">Lead<span class="brand-accent">Gen</span></span>
           </div>
         </ion-title>
         <ion-buttons slot="end">
@@ -465,7 +465,7 @@
           <h3 class="settings-section-title">About</h3>
           <div class="settings-item">
             <div class="settings-item-info">
-              <span class="settings-item-label">Mergex LeadGen</span>
+              <span class="settings-item-label">LeadGen</span>
               <span class="settings-item-desc">v2.0.0</span>
             </div>
           </div>
@@ -476,7 +476,7 @@
       <ion-modal :is-open="infoOpen" @didDismiss="infoOpen = false">
         <ion-header>
           <ion-toolbar>
-            <ion-title>About Mergex</ion-title>
+            <ion-title>About LeadGen</ion-title>
             <ion-buttons slot="end">
               <ion-button @click="infoOpen = false">Close</ion-button>
             </ion-buttons>
@@ -484,59 +484,14 @@
         </ion-header>
         <ion-content class="ion-padding info-content">
           <div class="info-hero">
-            <span class="info-logo">M</span>
-            <h2>Mergex</h2>
-            <p class="info-tagline">One System. Zero Friction.</p>
+            <span class="info-logo">L</span>
+            <h2>LeadGen</h2>
+            <p class="info-tagline">On-Device B2B Lead Generation.</p>
           </div>
 
           <div class="info-section">
             <h3>About</h3>
-            <p>Mergex engineers the systems behind modern businesses — unifying strategy, software, AI, and growth into one scalable foundation. We replace fragmented tools with a single integrated platform.</p>
-          </div>
-
-          <div class="info-section">
-            <h3>Our Divisions</h3>
-            <div class="info-card">
-              <strong>Mergex Systems</strong>
-              <p>Business infrastructure, software platforms, workflow automation, and AI integrations.</p>
-            </div>
-            <div class="info-card">
-              <strong>Mergex Labs</strong>
-              <p>High-end production — AI-powered creative work, advertisements, visual assets, and video content.</p>
-            </div>
-          </div>
-
-          <div class="info-section">
-            <h3>Contact</h3>
-            <ion-list class="info-links">
-              <ion-item button @click="openUrl('https://mergex.in')">
-                <ion-icon :icon="globeOutline" slot="start"></ion-icon>
-                <ion-label>mergex.in</ion-label>
-              </ion-item>
-              <ion-item button @click="openUrl('mailto:hello@mergex.in')">
-                <ion-icon :icon="mailOutline" slot="start"></ion-icon>
-                <ion-label>hello@mergex.in</ion-label>
-              </ion-item>
-              <ion-item button @click="openUrl('https://wa.me/919042172025')">
-                <ion-icon :icon="callOutline" slot="start"></ion-icon>
-                <ion-label>+91 9042172025</ion-label>
-              </ion-item>
-            </ion-list>
-          </div>
-
-          <div class="info-section">
-            <h3>Follow Us</h3>
-            <div class="info-socials">
-              <a href="https://www.linkedin.com/company/mergex" target="_blank" rel="noopener noreferrer">
-                <ion-icon :icon="logoLinkedin"></ion-icon>
-              </a>
-              <a href="https://twitter.com/mergex" target="_blank" rel="noopener noreferrer">
-                <ion-icon :icon="logoTwitter"></ion-icon>
-              </a>
-              <a href="https://www.instagram.com/mergex" target="_blank" rel="noopener noreferrer">
-                <ion-icon :icon="logoInstagram"></ion-icon>
-              </a>
-            </div>
+            <p>LeadGen collects, merges, and prioritizes business leads directly on your device from Google Maps and LinkedIn company search — with local outreach scoring and instant Excel (.xlsx) export.</p>
           </div>
 
           <div class="info-section">
@@ -606,7 +561,7 @@ import {
   alertController,
 } from '@ionic/vue';
 import {
-  logoGithub, logoLinkedin, logoInstagram, logoTwitter, shareSocialOutline,
+  logoGithub, logoLinkedin, logoInstagram, shareSocialOutline,
   downloadOutline, arrowBackOutline, starSharp, starOutline,
   callOutline, globeOutline, openOutline, navigateOutline, locationOutline,
   arrowUpOutline, arrowDownOutline, informationCircleOutline, mailOutline,
@@ -626,7 +581,7 @@ import { withLeadScore } from '../services/leadScoring.js';
 import { makeExcel, shareLastFile, SaveToDownloads } from '../services/excel.js';
 
 // ─── Local Cache helpers ────────────────────────────────────────────────────
-const CACHE_PREFIX = 'mergex_cache_';
+const CACHE_PREFIX = 'leadgen_cache_';
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 24h
 const CACHE_MAX = 20;
 
@@ -802,7 +757,7 @@ export default {
       // Settings
       cacheCount: getCacheCount(),
       // icons
-      logoGithub, logoLinkedin, logoInstagram, logoTwitter, shareSocialOutline,
+      logoGithub, logoLinkedin, logoInstagram, shareSocialOutline,
       downloadOutline, arrowBackOutline,
       starIcon: starSharp, starOutlineIcon: starOutline,
       callOutline, globeOutline, openOutline, navigateOutline,
@@ -813,6 +768,7 @@ export default {
     };
   },
   computed: {
+    // Fast mode always runs Google Maps only; Auto/Deep fall back to Maps if LinkedIn isn't connected.
     effectiveProvider() {
       if (this.searchMode === 'fast') return 'maps';
       if (!this.linkedInConnected && this.searchProvider !== 'maps') return 'maps';
@@ -823,9 +779,11 @@ export default {
       const q = this.historyFilter.toLowerCase();
       return this.historyItems.filter(h => h.query.toLowerCase().includes(q));
     },
+    // Recompute local 100-point outreach priority scores against the current query.
     scoredData() {
       return this.row_datas.map(row => withLeadScore(row, this.input));
     },
+    // Apply source filter, text search, and active sort column/direction.
     filteredData() {
       let data = this.scoredData.filter(row => matchesLeadSource(row, this.sourceFilter));
       if (this.filterText) {
@@ -896,7 +854,7 @@ export default {
         const result = this.goBack();
         if (result === 'exit') {
           const alert = await alertController.create({
-            header: 'Exit Mergex LeadGen',
+            header: 'Exit LeadGen',
             message: 'Are you sure you want to exit?',
             buttons: [
               { text: 'Cancel', role: 'cancel' },
@@ -985,7 +943,7 @@ export default {
       try {
         await ForegroundService.startForegroundService({
           id: 1001,
-          title: 'Mergex LeadGen',
+          title: 'LeadGen',
           body: 'Starting lead search...',
           smallIcon: 'ic_stat_icon_config_sample',
           buttons: [{ title: 'Cancel', id: 1 }],
@@ -1004,7 +962,7 @@ export default {
       try {
         await ForegroundService.updateForegroundService({
           id: 1001,
-          title: 'Mergex LeadGen',
+          title: 'LeadGen',
           body,
           smallIcon: 'ic_stat_icon_config_sample',
         });
@@ -1023,7 +981,7 @@ export default {
       localStorage.setItem('battery_hint_shown', '1');
       const alert = await alertController.create({
         header: 'Keep App Running',
-        message: 'Some devices may stop background tasks to save battery. If scraping stops unexpectedly, go to Settings > Battery > Mergex LeadGen and disable battery optimization.',
+        message: 'Some devices may stop background tasks to save battery. If scraping stops unexpectedly, go to Settings > Battery > LeadGen and disable battery optimization.',
         buttons: [
           { text: 'Got it', role: 'cancel' },
           {
@@ -1194,7 +1152,7 @@ export default {
     async loadHistory() {
       const items = [];
       // Load local resume state
-      const localResume = localStorage.getItem('mergex_resume_state');
+      const localResume = localStorage.getItem('leadgen_resume_state');
       if (localResume) {
         try {
           const parsed = JSON.parse(localResume);
@@ -1292,7 +1250,7 @@ export default {
       if (item._partialResults?.length) {
         this.row_datas = item._partialResults;
       }
-      localStorage.removeItem('mergex_resume_state');
+      localStorage.removeItem('leadgen_resume_state');
       this.historyItems = this.historyItems.filter(h => h !== item);
       this.searchCancelled = false;
       await this.doSearch();
@@ -1307,7 +1265,7 @@ export default {
             text: 'Delete',
             handler: () => {
               if (item.status === 'paused' || item.id === 'local_resume') {
-                localStorage.removeItem('mergex_resume_state');
+                localStorage.removeItem('leadgen_resume_state');
               }
               if (item.cacheKey) {
                 localStorage.removeItem(item.cacheKey);
@@ -1407,6 +1365,7 @@ export default {
         return;
       }
 
+      // Multi-source path (Combined or LinkedIn-only): run active providers in parallel and merge safely.
       const provider = this.effectiveProvider;
       if (provider !== 'maps') {
         this.searching = true;
@@ -1524,7 +1483,7 @@ export default {
             resultCount: this.row_datas.length,
             timestamp: Date.now(),
           };
-          localStorage.setItem('mergex_resume_state', JSON.stringify(resumeData));
+          localStorage.setItem('leadgen_resume_state', JSON.stringify(resumeData));
 
           const toast = await toastController.create({
             message: `Search paused. Found ${this.row_datas.length} leads so far. Resume anytime.`,
@@ -1535,7 +1494,7 @@ export default {
         } else {
           // Search completed — clear resume state
           this.resumeState = null;
-          localStorage.removeItem('mergex_resume_state');
+          localStorage.removeItem('leadgen_resume_state');
 
           // Save to local cache
           if (this.row_datas.length > 0) {

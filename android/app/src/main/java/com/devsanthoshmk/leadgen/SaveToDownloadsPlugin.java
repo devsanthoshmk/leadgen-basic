@@ -1,4 +1,4 @@
-package in.mergex.leadgen;
+package com.devsanthoshmk.leadgen;
 
 import android.content.ContentValues;
 import android.content.Intent;

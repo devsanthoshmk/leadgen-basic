@@ -1,3 +1,8 @@
+/**
+ * Excel (.xlsx) export service.
+ * Generates a 15-column workbook covering contact info, source attribution,
+ * outreach priority score breakdown, and LinkedIn company metadata.
+ */
 import writeXlsxFile from 'write-excel-file/browser';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';

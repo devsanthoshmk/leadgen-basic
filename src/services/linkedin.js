@@ -1,9 +1,16 @@
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
-import { registerPlugin } from '@capacitor/core';
+/**
+ * On-device LinkedIn company search client.
+ *
+ * On Android (Capacitor native), reads the Keystore-encrypted cookie/CSRF token
+ * from `LinkedInSession` and calls LinkedIn's Voyager GraphQL API directly via
+ * `CapacitorHttp`. In browser dev mode, optionally proxies through the local USB
+ * bridge (`scripts/linkedin-bridge.mjs`) when `VITE_LINKEDIN_BRIDGE_URL` is set.
+ */
+import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 
 const LinkedInSession = registerPlugin('LinkedInSession');
 
-// ── GEO_URN_MAP (matches ../linkedin-scraper.js) ─────────────────────────────
+// Known LinkedIn geo URNs for common cities/countries to enable faceted companyHqGeo filtering.
 const GEO_URN_MAP = {
   india: '105214829', mumbai: '106164952', delhi: '106166691',
   bengaluru: '105940533', bangalore: '105940533', chennai: '106888327',

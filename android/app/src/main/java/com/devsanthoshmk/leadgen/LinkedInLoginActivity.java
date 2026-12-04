@@ -1,4 +1,4 @@
-package in.mergex.leadgen;
+package com.devsanthoshmk.leadgen;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -77,7 +77,7 @@ public class LinkedInLoginActivity extends AppCompatActivity {
     private static final String OTP_CHANNEL_ID  = "leadgen_otp";
     private static final int    OTP_NOTIF_ID    = 9001;
     // Intent action used by the "Enter code" notification button
-    static final String ACTION_SHOW_OTP_DIALOG  = "in.mergex.leadgen.SHOW_OTP_DIALOG";
+    static final String ACTION_SHOW_OTP_DIALOG  = "com.devsanthoshmk.leadgen.SHOW_OTP_DIALOG";
 
     private WebView  webView;
     private ProgressBar progress;

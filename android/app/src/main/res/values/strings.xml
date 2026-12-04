@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Mergex LeadGen</string>
-    <string name="title_activity_main">Mergex LeadGen</string>
-    <string name="package_name">in.mergex.leadgen</string>
-    <string name="custom_url_scheme">in.mergex.leadgen</string>
+    <string name="app_name">LeadGen</string>
+    <string name="title_activity_main">LeadGen</string>
+    <string name="package_name">com.devsanthoshmk.leadgen</string>
+    <string name="custom_url_scheme">com.devsanthoshmk.leadgen</string>
 </resources>

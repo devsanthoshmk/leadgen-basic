@@ -5,6 +5,6 @@ import { describe, expect, test } from 'vitest'
 describe('HomePage.vue', () => {
   test('renders home vue', () => {
     const wrapper = mount(HomePage)
-    expect(wrapper.text()).toMatch('Mergex LeadGen')
+    expect(wrapper.text()).toMatch('LeadGen')
   })
 })

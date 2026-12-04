@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'in.mergex.leadgen',
-  appName: 'Mergex LeadGen',
+  appId: 'com.devsanthoshmk.leadgen',
+  appName: 'LeadGen',
   webDir: 'dist',
   plugins: {
     CapacitorHttp: {

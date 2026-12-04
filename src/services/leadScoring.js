@@ -1,5 +1,15 @@
+/**
+ * Local 100-point Outreach Priority scoring engine.
+ *
+ * Scores every lead on three pillars without external API calls:
+ * - Search fit (45 pts): keyword overlap with category/title/description + city match.
+ * - Reachability (35 pts): phone (17), first-party website (12, or 5 for directories),
+ *   LinkedIn company page (4), and street address (2).
+ * - Credibility (20 pts): log-scaled Google reviews/rating and LinkedIn follower count.
+ */
 const text = value => typeof value === 'string' ? value.trim() : '';
 const number = value => (typeof value === 'number' || typeof value === 'string') && Number.isFinite(Number(value)) ? Number(value) : 0;
+// Common domain and city aliases so equivalent search terms still score full fit.
 const aliases = [
   [/\b(?:gyms?|fitness (?:centers?|centres?|studios?))\b/g, 'gym'],
   [/\b(?:cafes?|coffee shops?)\b/g, 'cafe'],
@@ -9,12 +19,14 @@ const aliases = [
 ];
 const noise = new Set(['a', 'an', 'the', 'and', 'in', 'near', 'best', 'top', 'company', 'companies']);
 
+/** Tokenizes text into normalized, alias-resolved, deduplicated alphanumeric words. */
 export function scoreTokens(value) {
   let normalized = text(value).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
   for (const [pattern, replacement] of aliases) normalized = normalized.replace(pattern, replacement);
   return [...new Set((normalized.match(/[\p{L}\p{N}]+/gu) ?? []).filter(word => !noise.has(word)))];
 }
 
+/** Splits a "<keyword> in <city>" query into keyword and city components. */
 export function splitScoreQuery(value) {
   const query = text(value);
   const [, keyword, city = ''] = query.match(/^(.+)\s+in\s+(.+)$/i) ?? ['', query];
@@ -40,6 +52,14 @@ function followerCount(value) {
   return match ? number(match[1].replace(/,/g, '')) * ({ k: 1e3, m: 1e6, b: 1e9 }[match[2]?.toLowerCase()] ?? 1) : 0;
 }
 
+/**
+ * Computes and attaches outreach priority score, segment band, reasons, and coverage
+ * to a lead row. Always recalculates locally so cached or legacy rows stay consistent.
+ *
+ * @param {Object} row - Lead record from Google Maps, LinkedIn, or combined merge.
+ * @param {string} [query=''] - User search query for relevance matching.
+ * @returns {Object} Enriched lead record with `score`, `segment`, `scoreBasis`, and `scoreBreakdown`.
+ */
 export function withLeadScore(row, query = '') {
   const { keyword, city } = splitScoreQuery(query);
   const words = scoreTokens(keyword);

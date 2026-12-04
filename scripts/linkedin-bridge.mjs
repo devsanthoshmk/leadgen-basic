@@ -1,3 +1,8 @@
+/**
+ * Local development HTTP bridge for LinkedIn company search over USB (`adb reverse`).
+ * Allows testing LinkedIn/Combined flows from a browser or dev build using a desktop
+ * session (`LI_COOKIE` and `LI_CSRF_TOKEN`) without bundling credentials in the app.
+ */
 import { createServer } from 'node:http';
 
 const moduleUrl = process.env.LEADGEN_LINKEDIN_MODULE || new URL('../../linkedin-scraper.js/module/linkedin-search.js', import.meta.url).href;

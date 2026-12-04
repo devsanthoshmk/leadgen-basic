@@ -1,4 +1,8 @@
-// Port of mapScraper/mapScraper/placesCrawlerV2.py's Maps response format.
+/**
+ * Fallback Google Maps scraper used when Google Local Search (`udm=1`) returns
+ * a JavaScript-required interstitial. Resolves the internal `/search?tbm=map`
+ * endpoint from `/maps/search/<query>` and parses its `)]}'` JSON response.
+ */
 const origin = 'https://www.google.com';
 export const mapsPageSize = 20;
 
@@ -15,6 +19,7 @@ async function getText(url) {
   return response.text();
 }
 
+/** Fetches the Maps HTML shell and extracts the internal `tbm=map` listings URL. */
 export async function resolveMapsSearch(query) {
   const html = await getText(`${origin}/maps/search/${encodeURIComponent(query)}?hl=en&gl=in`);
   const path = html.match(/href="(\/search\?tbm=map[^\"]+)"/)?.[1];
@@ -22,6 +27,10 @@ export async function resolveMapsSearch(query) {
   return new URL(path.replaceAll('&amp;', '&'), origin).href;
 }
 
+/**
+ * Fetches one page of Google Maps listings at `offset` and normalizes places
+ * from Google's positional array format into standard lead objects.
+ */
 export async function fetchMapsPage(searchUrl, offset) {
   const url = new URL(searchUrl);
   if (url.origin !== origin || url.pathname !== '/search' || url.searchParams.get('tbm') !== 'map') {

@@ -1,10 +1,30 @@
 import { scoreTokens, splitScoreQuery } from './leadScoring.js';
 
+/**
+ * Normalizes a company name into a comparison key by stripping punctuation
+ * and common corporate legal suffixes so Maps and LinkedIn names can align.
+ */
 const companyKey = name => (name ?? '').normalize('NFKC').toLowerCase()
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   .replace(/\s+(?:(?:private|pvt)\s+)?(?:limited|ltd|inc|llc|llp)$/, '');
 
+/**
+ * Merges Google Maps and LinkedIn company results into a single deduplicated list.
+ *
+ * Only merges when both conditions hold:
+ * 1. The normalized company name (>= 5 chars) appears uniquely in both result sets.
+ * 2. Every token of the target city matches both the Maps address and LinkedIn location.
+ *
+ * Unmatched or ambiguous records remain separate so branches or unrelated businesses
+ * are never conflated.
+ *
+ * @param {Array<Object>} maps - Listings from Google Maps / Local Search.
+ * @param {Array<Object>} linkedin - Company profiles from LinkedIn Voyager search.
+ * @param {string} [query=''] - Original search query (used to extract target city).
+ * @returns {Array<Object>} Merged leads tagged with `source: 'combined'` when corroborated.
+ */
 export function mergeLeadSources(maps, linkedin, query = '') {
+  // Map each unique companyKey to its row index, or -1 if the key appears more than once.
   function index(rows) {
     const keys = new Map();
     rows.forEach((row, i) => {

@@ -1,4 +1,4 @@
-package in.mergex.leadgen;
+package com.devsanthoshmk.leadgen;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
