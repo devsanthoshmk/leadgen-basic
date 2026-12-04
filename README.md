@@ -1,76 +1,81 @@
-# LeadGen basic
+# LeadGen
 
-LeadGen basic is a cross-platform B2B lead generation tool and Google Maps lead generation scraper. The application runs on Android, iOS, and desktop web browsers. It extracts business names, phone numbers, addresses, ratings, and websites directly from local search results without third-party scraping APIs or headless browser overhead. The codebase also provides the foundation for a multi-source lead scraper with planned integrations such as a fast LinkedIn search scraper.
+**LeadGen** (`leadgen-basic` v2.0.0) is an open-source, cross-platform **B2B lead generation app** built with **Ionic Vue** and **Capacitor**. It combines a **Google Maps scraper**, an on-device **LinkedIn company search scraper**, **multi-source lead enrichment**, local **outreach priority scoring**, and **15-column Excel (`.xlsx`) export**—running completely on-device with no external backend or scraping APIs.
 
-## Purpose
+---
 
-LeadGen basic collects structured B2B contact lists for sales teams, agencies, and local market researchers. The software performs zero-render HTTP requests and parses raw HTML directly on the user device.
+## Features
 
-Primary capabilities:
-- Google Maps lead generation through Google Local Search queries.
-- Extraction of business names, review counts, star ratings, categories, full physical addresses, websites, and verified phone numbers.
-- Contact enrichment using Google CID lookups for listings that omit phone numbers on initial search pages.
-- Spreadsheet generation producing seven-column .xlsx workbooks.
-- Mobile background execution with Android foreground services and local notifications.
-- Local cache with 24-hour persistence and optional cloud synchronization through Cloudflare D1.
-- Extensible pipeline designed to support multi-source lead scraper adapters, including a fast LinkedIn search scraper and web directory scrapers.
+- **Google Maps & Local Search Scraping** (`src/services/scraper.js`, `src/services/mapsV2.js`)
+  - Extracts business names, categories, ratings, review counts, addresses, websites, and phone numbers from Google Local Search (`udm=1`) with CID detail enrichment (`/async/lcl_akp`) and automatic Google Maps V2 interstitial fallback.
+  - Normalizes phone numbers with `libphonenumber-js`.
+- **On-Device LinkedIn Company Search** (`src/services/linkedin.js`)
+  - Queries LinkedIn Voyager GraphQL company search directly from the device using an authenticated session.
+  - **Android Native Auth & Security**: In-app WebView login (`LinkedInLoginActivity.java`, `LinkedInSessionPlugin.java`) with **AES-256-GCM Android Keystore** session encryption and automatic OTP extraction via `LeadGenNotificationService.java` (`NotificationListenerService`) or clipboard.
+  - Includes an optional USB/local dev bridge (`scripts/linkedin-bridge.mjs`) for browser-based development.
+- **Multi-Source Deduplication & Merging** (`src/services/combined.js`, `src/services/leadSource.js`)
+  - Matches and merges Google Maps and LinkedIn results by normalized company name and verified city/location into unified `Google Maps + LinkedIn` leads.
+- **Local 100-Point Outreach Priority Scoring** (`src/services/leadScoring.js`)
+  - Scores every lead from `0` to `100` (`scoreVersion: 2`) across **Search Fit** (up to 45 pts), **Reachability** (up to 35 pts for phone, website, LinkedIn profile, and address), and **Credibility** (up to 20 pts from Google ratings/reviews and LinkedIn followers).
+  - Assigns **Priority Bands** (`Top`, `High`, `Moderate`, `Low`), **Evidence Coverage** (`High`, `Moderate`, `Limited`), and human-readable **Priority Reasons**.
+- **Three Search Providers & Three Modes** (`src/views/HomePage.vue`)
+  - **Providers**: `Combined`, `Google Maps`, and `LinkedIn`.
+  - **Modes**:
+    - `Fast` — Scrapes search result pages only (Google Maps only) for maximum speed.
+    - `Auto` *(default)* — Enriches phone numbers when missing; searches up to 3 LinkedIn pages.
+    - `Deep` — Enriches every Google Maps listing missing a phone number; searches up to 5 LinkedIn pages.
+- **15-Column Excel (`.xlsx`) Export** (`src/services/excel.js`, `SaveToDownloadsPlugin.java`)
+  - Generates `.xlsx` workbooks with `write-excel-file`.
+  - On Android, saves directly to the `Downloads` folder via MediaStore, posts a local notification, and opens the system share sheet.
+- **On-Device Cache & Background Execution**
+  - Stores search cache and pause/resume state in `localStorage`.
+  - Uses an Android foreground service (`@capawesome-team/capacitor-android-foreground-service`) for reliable background searches.
 
-## Architecture
+---
 
-The system uses a client-heavy architecture. The client device executes all scraping, DOM parsing, deduplication, and file generation tasks. A serverless edge worker provides optional persistence.
+## Excel Export Columns
 
-```
-Client runtime with Ionic Vue and Capacitor
-  │
-  ├── Scraper engine
-  │     ├── Google Local Search page scraper using udm=1 parameter
-  │     ├── Asynchronous CID contact lookup using XPath
-  │     └── Phone normalization using libphonenumber-js
-  │
-  ├── Native bridge
-  │     ├── CapacitorHttp native HTTP stack for CORS bypass
-  │     ├── Android foreground service for background tasks
-  │     └── MediaStore plugin for downloads folder storage
-  │
-  └── Storage and persistence
-        ├── Local browser storage cache with 24-hour expiration
-        └── Cloudflare Workers edge API with Cloudflare D1 SQLite database
-```
+Every exported `.xlsx` file includes 15 columns:
 
-### Scraping pipeline
+| # | Column | Description |
+|---|--------|-------------|
+| 1 | `Name` | Business or company name |
+| 2 | `Source` | `Google Maps`, `LinkedIn`, or `Google Maps + LinkedIn` |
+| 3 | `Outreach Priority` | Local 0–100 lead score |
+| 4 | `Priority Reasons` | Summary of why the lead scored as it did |
+| 5 | `Priority Band` | `Top`, `High`, `Moderate`, or `Low` |
+| 6 | `Evidence Coverage` | `High`, `Moderate`, or `Limited` |
+| 7 | `Score Version` | Scoring model version (`2`) |
+| 8 | `Category` | Business category or LinkedIn industry/location |
+| 9 | `No. Of Reviews` | Total Google review count |
+| 10 | `Stars` | Google star rating |
+| 11 | `Phone Number` | Normalized phone number |
+| 12 | `Address` | Physical street address |
+| 13 | `Place Website` | Business website URL |
+| 14 | `LinkedIn Profile` | LinkedIn company page URL |
+| 15 | `LinkedIn Followers` | LinkedIn follower count |
 
-The scraper service in `src/services/scraper.js` operates in two sequential phases:
+---
 
-1. Page parsing. The client sends HTTP requests to Google Search with the `udm=1` query parameter. This parameter forces Google to return local business listings. The engine parses `.VkpGBb` elements from the response body, extracting place titles, ratings, review totals, categories, and website links. It extracts physical addresses from Google Maps directions links.
-2. Contact enrichment. When listings lack phone numbers, the engine queries the Google asynchronous detail endpoint at `/async/lcl_akp` using the unique customer ID, or CID. An XPath evaluator targets address and telephone nodes to extract complete phone records.
+## Tech Stack
 
-The pipeline normalizes phone numbers through `libphonenumber-js` and deduplicates records by CID in an ES6 Map.
+- **Frontend**: Vue 3, Ionic Vue 8, Vite 5
+- **Mobile Runtime**: Capacitor 8 (`CapacitorHttp`, `Filesystem`, `LocalNotifications`, `Share`, Android Foreground Service)
+- **Android**: `com.devsanthoshmk.leadgen` (Java plugins for Keystore-encrypted LinkedIn WebView auth, OTP notification listener, and MediaStore Downloads export)
+- **Utilities**: `write-excel-file`, `libphonenumber-js`
+- **Testing**: Vitest (`test:unit`), Cypress (`test:e2e`), ESLint (`lint`)
 
-### Core technologies
+---
 
-- Frontend. Vue 3.3 and Ionic Vue 8.0.
-- Build tool. Vite 5.0 with legacy browser support.
-- Mobile runtime. Capacitor 8.2 with CapacitorHttp native networking.
-- Spreadsheet export. write-excel-file 3.0.
-- Phone validation. libphonenumber-js 1.12.
-- Backend API. Cloudflare Workers with TypeScript router.
-- Edge database. Cloudflare D1 serverless SQLite.
-- Native Android. Java MediaStore plugin and Android foreground service.
-
-## Setup
+## Getting Started
 
 ### Prerequisites
 
-Ensure the following tools are installed:
-- Node.js version 18 or later
-- npm version 9 or later
-- Java Development Kit version 17, required for Android builds
-- Android Studio with Android SDK command-line tools, required for Android builds
-- Xcode version 15 or later, required for iOS builds on macOS
+- **Node.js** 18+ (CI uses Node 22) and **npm**
+- **JDK 21** and **Android SDK** (for Android APK builds)
+- **Xcode 15+** on macOS (optional, for iOS builds)
 
-### Installation
-
-Clone the repository and install root dependencies:
+### Install & Run
 
 ```bash
 git clone https://github.com/devsanthoshmk/leadgen-basic.git
@@ -78,135 +83,69 @@ cd leadgen-basic
 npm install
 ```
 
-To run the optional edge backend, install worker dependencies:
-
-```bash
-cd worker
-npm install
-cd ..
-```
-
-### Development server
-
 Start the Vite development server:
 
 ```bash
 npm run dev
 ```
 
-The interface opens at `http://localhost:8100`. Web browsers enforce CORS restrictions on direct Google Search requests. Complete scraping operations require the native mobile runtime or a CORS-disabled development environment.
+> **Note:** Direct Google Search and LinkedIn requests are blocked by browser CORS policies in standard web browsers. Full on-device scraping runs on the native Android/iOS app via `CapacitorHttp`.
 
-### Mobile build
+### Build & Export Android APK
 
-Compile web assets and synchronize native Android assets:
+Sync web assets to the Android project:
 
 ```bash
 npm run build:android
 ```
 
-Generate an unsigned debug APK:
+Build a debug APK (`android/app/build/outputs/apk/debug/app-debug.apk`):
 
 ```bash
 npm run export:android
 ```
 
-The APK outputs to `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-To launch the project in Android Studio:
+Build and run on a connected Android device/emulator:
 
 ```bash
 npm run run:android
 ```
 
-## Usage
-
-### Search modes
-
-The scraper provides three execution modes:
-
-- Fast mode. Queries paginated search result pages only. It skips CID enrichment, maximizing collection speed for high-level business discovery.
-- Auto mode, the default setting. Scrapes search result pages and evaluates phone coverage. If records lack phone numbers, the engine enriches them through CID lookups.
-- Deep mode. Runs individual CID lookups for every discovered record, ensuring complete address and phone coverage.
-
-### Spreadsheet export
-
-Clicking Export converts the active result set into a Microsoft Excel .xlsx workbook. The export contains seven columns:
-1. Name
-2. Category
-3. No. Of Reviews
-4. Stars
-5. Phone Number
-6. Address
-7. Place Website
-
-On Android, the custom Java plugin writes the binary file directly to `MediaStore.Downloads.EXTERNAL_CONTENT_URI`. The app issues a local notification and opens the system share dialog. On desktop browsers, the app triggers a standard file download.
-
-### Backend endpoints
-
-The Cloudflare Worker in `worker/src/index.ts` exposes the following endpoints:
-
-- `GET /health` returns service health status.
-- `POST /searches` stores a search query and batch results.
-- `GET /searches` lists historical searches with pagination.
-- `GET /searches/:id` returns metadata and rows for a search.
-- `DELETE /searches/:id` removes a search and its associated records.
-- `GET /searches/match?q=&mode=` looks up exact matches for a query and mode.
-- `GET /searches/similar?q=` finds past similar searches using SQL LIKE queries.
-- `POST /resume` saves paused search state for cross-session continuation.
-- `GET /resume?device_id=` retrieves paused search progress.
-
-Protected routes require authentication via `Authorization: Bearer <token>` or `?password=<token>`.
-
-## Configuration
-
-### Environment variables
-
-Create a `.env` file in the project root based on `.env.example`:
-
-```env
-VITE_API_URL=https://leadgen-api.sanpro.workers.dev
-VITE_API_PASSWORD=mergex-leadgen
-```
-
-Variables:
-- `VITE_API_URL` sets the base URL of the Cloudflare Worker API.
-- `VITE_API_PASSWORD` sets the authentication token required by protected worker routes.
-
-### Cloudflare Worker configuration
-
-Configure `worker/wrangler.jsonc` before deployment:
-
-```jsonc
-{
-  "name": "leadgen-api",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-04-06",
-  "compatibility_flags": ["nodejs_compat"],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "leadgen-db",
-      "database_id": "<your-d1-database-id>"
-    }
-  ]
-}
-```
-
-Create the D1 database and deploy:
+Build and sign a release APK (requires `release.keystore` in the project root):
 
 ```bash
-cd worker
-npx wrangler d1 create leadgen-db
-npm run deploy
+npm run export:android:release
+npm run sign:android
 ```
 
-## Documentation
+### Run Tests
 
-The `docs` directory contains detailed technical guides:
-- `docs/architecture.md` covers component layout and data flow diagrams.
-- `docs/features.md` lists complete application capabilities.
-- `docs/services-api.md` details scraper service and Excel export interfaces.
-- `docs/TECHNICAL_DEEP_DIVE.md` details scraping mechanics and DOM extraction.
-- `docs/android-config.md` outlines Android permissions, services, and notification channels.
-- `docs/build-deploy.md` explains APK packaging and signing instructions.
-- `docs/troubleshooting.md` addresses CORS handling, background service, and build resolutions.
+```bash
+npm run test:unit
+```
+
+### Optional: LinkedIn Dev Bridge
+
+For testing LinkedIn company search from a browser or emulator during development, start the local bridge (`scripts/linkedin-bridge.mjs`) and set `VITE_LINKEDIN_BRIDGE_URL`:
+
+```bash
+LI_COOKIE="..." LI_CSRF_TOKEN="..." node scripts/linkedin-bridge.mjs
+```
+
+Listens on `127.0.0.1:8765` by default (override port with `LEADGEN_LINKEDIN_PORT`).
+
+---
+
+## GitHub Actions Release Workflow
+
+`.github/workflows/release.yml` automatically builds the Android APK and publishes a GitHub Release whenever a `v*` tag is pushed (or triggered manually via `workflow_dispatch`):
+
+- Uses **Node.js 22**, **JDK 21**, and the Android SDK.
+- Runs `npm ci`, `npx vite build`, and `npx cap sync android`.
+- Builds a signed release APK when `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` secrets are configured, or falls back to a debug APK otherwise.
+
+---
+
+## Note
+
+This is the open-source basic edition (`leadgen-basic`). For the complete or enterprise version of this software, please contact **[connectwithsanthoshmk@gmail.com](mailto:connectwithsanthoshmk@gmail.com)** or reach out on Instagram **@mksantho.sh**.
